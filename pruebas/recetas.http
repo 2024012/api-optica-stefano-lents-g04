@@ -1,0 +1,306 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### PASO A: LOGIN ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "jzevallos",
+  "password": "OpticaAdmin2026!"
+}
+
+### PASO B: LOGIN MOSTRADOR
+# @name loginMostrador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "cmendoza",
+  "password": "Mostrador2026!"
+}
+
+### =========================================================
+### LOS 7 ENDPOINTS DEL RECURSO RECETAS
+### =========================================================
+
+### 1. GET Listado completo con búsqueda y paginación (Captura 7.1)
+GET {{baseUrl}}/recetas?buscar=Miopía&pagina=1&limite=5
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 2. GET /resumen (Listado corto para select) (Captura 7.2)
+GET {{baseUrl}}/recetas/resumen
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 3. GET /:id (Consulta individual) (Captura 7.3)
+GET {{baseUrl}}/recetas/1
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 4. POST (Registrar nueva receta - solo ADMIN) (Captura 7.4)
+# @name crearReceta
+POST {{baseUrl}}/recetas
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_receta": "REC-2026-011",
+  "cliente_id": 1,
+  "fecha_evaluacion": "2026-11-26",
+  "od_esfera": "-1.50",
+  "oi_esfera": "-1.75",
+  "dip": "62 mm",
+  "diagnostico": "Miopía leve progresiva",
+  "observaciones": "Recomendado uso de filtro luz azul"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 5. PUT /:id (Edición completa - solo ADMIN) (Captura 7.5)
+PUT {{baseUrl}}/recetas/{{crearReceta.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_receta": "REC-2026-011",
+  "cliente_id": 1,
+  "fecha_evaluacion": "2026-11-27",
+  "od_esfera": "-1.75",
+  "oi_esfera": "-1.75",
+  "dip": "62 mm",
+  "diagnostico": "Miopía leve bilateral compensada",
+  "observaciones": "Actualizada con cristales índice 1.60"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 6. PATCH /:id (Edición parcial - ADMIN o MOSTRADOR) (Captura 7.6)
+PATCH {{baseUrl}}/recetas/{{crearReceta.response.body.id}}
+Authorization: Bearer {{loginMostrador.response.body.token}}
+Content-Type: application/json
+
+{
+  "observaciones": "Paciente retiró copia impresa de su fórmula en mostrador"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 7. DELETE /:id (Eliminación lógica - solo ADMIN) (Captura 7.7)
+DELETE {{baseUrl}}/recetas/{{crearReceta.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### =========================================================
+### ERRORES PROVOCADOS EXIGIDOS EN LA TABLA
+### =========================================================
+
+### Error 400: Validación (fecha inválida y cliente_id inexistente/negativo)
+POST {{baseUrl}}/recetas
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_receta": "",
+  "cliente_id": -5,
+  "fecha_evaluacion": "27/11/2026",
+  "od_esfera": "",
+  "oi_esfera": "",
+  "dip": "",
+  "diagnostico": ""
+}
+
+### Error 404: Registro inexistente o inactivo
+GET {{baseUrl}}/recetas/9999
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Error 409: Campo único duplicado (código de receta ya existente en la BD)
+POST {{baseUrl}}/recetas
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_receta": "REC-2026-001",
+  "cliente_id": 1,
+  "fecha_evaluacion": "2026-11-26",
+  "od_esfera": "-1.00",
+  "oi_esfera": "-1.00",
+  "dip": "62 mm",
+  "diagnostico": "Control de rutina"
+}

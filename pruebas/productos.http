@@ -1,0 +1,272 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### =========================================================
+### PASO A: LOGIN ADMIN (Ejecutar primero)
+### =========================================================
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "jzevallos",
+  "password": "OpticaAdmin2026!"
+}
+
+### =========================================================
+### PASO B: LOGIN MOSTRADOR (Ejecutar segundo)
+### =========================================================
+# @name loginMostrador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "cmendoza",
+  "password": "Mostrador2026!"
+}
+
+### =========================================================
+### LOS 7 ENDPOINTS DEL RECURSO PRODUCTOS
+### =========================================================
+
+### 1. GET Listado completo con búsqueda y paginación (Captura 5.1)
+GET {{baseUrl}}/productos?buscar=Ray&pagina=1&limite=5
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+### 2. GET /resumen (Listado corto para select) (Captura 5.2)
+GET {{baseUrl}}/productos/resumen
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 3. GET /:id (Consulta individual) (Captura 5.3)
+GET {{baseUrl}}/productos/1
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 4. POST (Registrar nuevo producto - solo ADMIN) (Captura 5.4)
+# @name crearProducto
+POST {{baseUrl}}/productos
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_sku": "MON-DG-3310",
+  "tipo": "Montura oftálmica",
+  "marca": "Dolce & Gabbana",
+  "modelo": "DG3310 Carey",
+  "material": "Acetato premium",
+  "precio_venta": 540.00,
+  "stock": 4
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 5. PUT /:id (Edición completa - solo ADMIN) (Captura 5.5)
+PUT {{baseUrl}}/productos/{{crearProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_sku": "MON-DG-3310",
+  "tipo": "Montura oftálmica",
+  "marca": "Dolce & Gabbana",
+  "modelo": "DG3310 Carey Dorado",
+  "material": "Acetato y Metal",
+  "precio_venta": 580.00,
+  "stock": 6
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 6. PATCH /:id (Edición parcial - ADMIN o MOSTRADOR) (Captura 5.6)
+PATCH {{baseUrl}}/productos/{{crearProducto.response.body.id}}
+Authorization: Bearer {{loginMostrador.response.body.token}}
+Content-Type: application/json
+
+{
+  "stock": 10
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 7. DELETE /:id (Eliminación lógica - solo ADMIN) (Captura 5.7)
+DELETE {{baseUrl}}/productos/{{crearProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### =========================================================
+### ERRORES PROVOCADOS EXIGIDOS EN LA TABLA
+### =========================================================
+
+### Error 400: Validación (precio negativo y campos faltantes)
+POST {{baseUrl}}/productos
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_sku": "",
+  "precio_venta": -20
+}
+
+### Error 404: Registro inexistente o ya eliminado lógicamente
+GET {{baseUrl}}/productos/9999
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Error 409: Campo único duplicado (SKU ya existente en la BD)
+POST {{baseUrl}}/productos
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_sku": "MON-RB-5154",
+  "tipo": "Montura oftálmica",
+  "marca": "Ray-Ban",
+  "modelo": "Clubmaster",
+  "material": "Acetato",
+  "precio_venta": 420.00,
+  "stock": 2
+}
+
+### Extra para Captura 4.2: Error 403 con MOSTRADOR intentando POST
+POST {{baseUrl}}/productos
+Authorization: Bearer {{loginMostrador.response.body.token}}
+Content-Type: application/json
+
+{
+  "codigo_sku": "MON-TEST-403",
+  "tipo": "Montura oftálmica",
+  "marca": "Vogue",
+  "modelo": "VO5000",
+  "material": "Acetato",
+  "precio_venta": 250.00,
+  "stock": 3
+}

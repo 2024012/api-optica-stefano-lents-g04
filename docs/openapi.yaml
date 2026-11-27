@@ -1,0 +1,652 @@
+openapi: 3.0.3
+info:
+  title: API REST - Óptica Stefano Lents (Grupo 04)
+  version: 1.0.0
+  description: >-
+    API REST para la gestión de catálogo, inventario, clientes, recetas optométricas
+    y órdenes técnicas de Óptica Stefano Lents (Tacna). Desarrollada con Node.js, Express y MySQL.
+  contact:
+    name: Grupo 04 – Coord. Alexis Keny Laura Mena
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Servidor de Desarrollo Local
+  - url: https://apstivigil.edu.pe/api/v1
+    description: Servidor de Producción / Hosting (ajustar ruta exacta si aplica)
+tags:
+  - name: Autenticación
+    description: Inicio de sesión y obtención de token JWT
+  - name: Productos
+    description: Catálogo e inventario (Responsable - Alexis Laura Mena)
+  - name: Clientes
+    description: Padrón de pacientes (Responsable - Sebastian Gomez Felix)
+  - name: Recetas
+    description: Fichas optométricas (Responsable - Alvaro Narvaez Chipana)
+  - name: Órdenes
+    description: Órdenes técnicas y ventas (Responsable - Lenin Coillo Huanca)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico del registro
+      schema:
+        type: integer
+        minimum: 1
+    BuscarParam:
+      name: buscar
+      in: query
+      description: Texto de búsqueda parcial
+      schema:
+        type: string
+    PaginaParam:
+      name: pagina
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimiteParam:
+      name: limite
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 5
+
+  schemas:
+    Credenciales:
+      type: object
+      required: [usuario, password]
+      properties:
+        usuario:
+          type: string
+          example: jzevallos
+        password:
+          type: string
+          format: password
+          example: OpticaAdmin2026!
+    TokenRespuesta:
+      type: object
+      properties:
+        token:
+          type: string
+        usuario:
+          type: string
+          example: jzevallos
+        nombre_completo:
+          type: string
+          example: Janela Francy Zevallos Gomez
+        rol:
+          type: string
+          example: ADMIN
+    Mensaje:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: Operación realizada correctamente
+        id:
+          type: integer
+    Error:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: Datos inválidos
+        errores:
+          type: array
+          items:
+            type: string
+    ResumenItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: Ray-Ban Clubmaster RB5154 (MON-RB-5154)
+
+    # ---- PRODUCTOS ----
+    Producto:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        codigo_sku: { type: string, example: MON-RB-5154 }
+        tipo: { type: string, example: Montura oftálmica }
+        marca: { type: string, example: Ray-Ban }
+        modelo: { type: string, example: Clubmaster RB5154 }
+        material: { type: string, example: Acetato y Metal }
+        precio_venta: { type: number, example: 420.00 }
+        stock: { type: integer, example: 5 }
+        activo: { type: integer, example: 1 }
+    ProductoInput:
+      type: object
+      required: [codigo_sku, tipo, marca, modelo, material, precio_venta, stock]
+      properties:
+        codigo_sku: { type: string, maxLength: 25, example: MON-DG-3310 }
+        tipo: { type: string, maxLength: 60, example: Montura oftálmica }
+        marca: { type: string, maxLength: 60, example: Dolce & Gabbana }
+        modelo: { type: string, maxLength: 80, example: DG3310 Carey }
+        material: { type: string, maxLength: 60, example: Acetato premium }
+        precio_venta: { type: number, example: 540.00 }
+        stock: { type: integer, example: 4 }
+    ProductoPatch:
+      type: object
+      minProperties: 1
+      properties:
+        codigo_sku: { type: string, maxLength: 25 }
+        tipo: { type: string, maxLength: 60 }
+        marca: { type: string, maxLength: 60 }
+        modelo: { type: string, maxLength: 80 }
+        material: { type: string, maxLength: 60 }
+        precio_venta: { type: number }
+        stock: { type: integer, example: 10 }
+    ListaProductos:
+      type: object
+      properties:
+        pagina: { type: integer }
+        limite: { type: integer }
+        total: { type: integer }
+        totalPaginas: { type: integer }
+        datos:
+          type: array
+          items: { $ref: "#/components/schemas/Producto" }
+
+    # ---- CLIENTES ----
+    Cliente:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        dni: { type: string, example: "45821934" }
+        nombres: { type: string, example: Lucía Fernanda }
+        apellidos: { type: string, example: Torres Mamani }
+        telefono: { type: string, example: "952410233" }
+        correo: { type: string, example: lucia.torres@gmail.com }
+        direccion: { type: string, example: Av. Bolognesi 412 Tacna }
+        activo: { type: integer, example: 1 }
+    ClienteInput:
+      type: object
+      required: [dni, nombres, apellidos, telefono, direccion]
+      properties:
+        dni: { type: string, minLength: 8, maxLength: 8, example: "74125896" }
+        nombres: { type: string, maxLength: 100, example: Mateo Alejandro }
+        apellidos: { type: string, maxLength: 120, example: Sánchez Rivera }
+        telefono: { type: string, maxLength: 15, example: "952448811" }
+        correo: { type: string, maxLength: 150, example: mateo.sanchez@gmail.com }
+        direccion: { type: string, maxLength: 200, example: Av. Cusco 540 Tacna }
+    ClientePatch:
+      type: object
+      minProperties: 1
+      properties:
+        dni: { type: string, minLength: 8, maxLength: 8 }
+        nombres: { type: string, maxLength: 100 }
+        apellidos: { type: string, maxLength: 120 }
+        telefono: { type: string, maxLength: 15, example: "952000111" }
+        correo: { type: string, maxLength: 150 }
+        direccion: { type: string, maxLength: 200 }
+    ListaClientes:
+      type: object
+      properties:
+        pagina: { type: integer }
+        limite: { type: integer }
+        total: { type: integer }
+        totalPaginas: { type: integer }
+        datos:
+          type: array
+          items: { $ref: "#/components/schemas/Cliente" }
+
+    # ---- RECETAS ----
+    Receta:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        codigo_receta: { type: string, example: REC-2026-001 }
+        cliente_id: { type: integer, example: 1 }
+        cliente_nombre: { type: string, example: Lucía Fernanda Torres Mamani }
+        fecha_evaluacion: { type: string, format: date, example: "2026-10-12" }
+        od_esfera: { type: string, example: "-1.25" }
+        oi_esfera: { type: string, example: "-1.50" }
+        dip: { type: string, example: "62 mm" }
+        diagnostico: { type: string, example: Miopía leve bilateral }
+        observaciones: { type: string, example: Filtro luz azul }
+        activo: { type: integer, example: 1 }
+    RecetaInput:
+      type: object
+      required: [codigo_receta, cliente_id, fecha_evaluacion, od_esfera, oi_esfera, dip, diagnostico]
+      properties:
+        codigo_receta: { type: string, maxLength: 25, example: REC-2026-011 }
+        cliente_id: { type: integer, example: 1 }
+        fecha_evaluacion: { type: string, format: date, example: "2026-11-27" }
+        od_esfera: { type: string, maxLength: 15, example: "-1.50" }
+        oi_esfera: { type: string, maxLength: 15, example: "-1.75" }
+        dip: { type: string, maxLength: 15, example: "62 mm" }
+        diagnostico: { type: string, maxLength: 180, example: Miopía leve progresiva }
+        observaciones: { type: string, maxLength: 255, example: Uso recomendado permanente }
+    RecetaPatch:
+      type: object
+      minProperties: 1
+      properties:
+        codigo_receta: { type: string }
+        cliente_id: { type: integer }
+        fecha_evaluacion: { type: string, format: date }
+        od_esfera: { type: string }
+        oi_esfera: { type: string }
+        dip: { type: string }
+        diagnostico: { type: string }
+        observaciones: { type: string, example: Copia entregada en mostrador }
+    ListaRecetas:
+      type: object
+      properties:
+        pagina: { type: integer }
+        limite: { type: integer }
+        total: { type: integer }
+        totalPaginas: { type: integer }
+        datos:
+          type: array
+          items: { $ref: "#/components/schemas/Receta" }
+
+    # ---- ÓRDENES ----
+    Orden:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        numero_orden: { type: string, example: ORD-2026-101 }
+        cliente_id: { type: integer, example: 1 }
+        cliente_nombre: { type: string, example: Lucía Fernanda Torres Mamani }
+        producto_id: { type: integer, example: 1 }
+        producto_nombre: { type: string, example: Ray-Ban Clubmaster RB5154 }
+        tipo_servicio: { type: string, example: Venta completa + Lunas AR }
+        fecha_entrega: { type: string, format: date, example: "2026-10-14" }
+        costo_total: { type: number, example: 600.00 }
+        estado_orden: { type: string, enum: [PENDIENTE, EN_TALLER, LISTO, ENTREGADO], example: ENTREGADO }
+        activo: { type: integer, example: 1 }
+    OrdenInput:
+      type: object
+      required: [numero_orden, cliente_id, producto_id, tipo_servicio, fecha_entrega, costo_total]
+      properties:
+        numero_orden: { type: string, maxLength: 25, example: ORD-2026-111 }
+        cliente_id: { type: integer, example: 1 }
+        producto_id: { type: integer, example: 1 }
+        tipo_servicio: { type: string, maxLength: 80, example: Adaptación de lunas Blue Block }
+        fecha_entrega: { type: string, format: date, example: "2026-11-30" }
+        costo_total: { type: number, example: 240.00 }
+        estado_orden: { type: string, enum: [PENDIENTE, EN_TALLER, LISTO, ENTREGADO], example: PENDIENTE }
+    OrdenPatch:
+      type: object
+      minProperties: 1
+      properties:
+        numero_orden: { type: string }
+        cliente_id: { type: integer }
+        producto_id: { type: integer }
+        tipo_servicio: { type: string }
+        fecha_entrega: { type: string, format: date }
+        costo_total: { type: number }
+        estado_orden: { type: string, enum: [PENDIENTE, EN_TALLER, LISTO, ENTREGADO], example: LISTO }
+    ListaOrdenes:
+      type: object
+      properties:
+        pagina: { type: integer }
+        limite: { type: integer }
+        total: { type: integer }
+        totalPaginas: { type: integer }
+        datos:
+          type: array
+          items: { $ref: "#/components/schemas/Orden" }
+
+paths:
+  # ==================== AUTENTICACIÓN ====================
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión y obtener token JWT (vigencia 2h)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credenciales" }
+      responses:
+        "200":
+          description: Login exitoso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenRespuesta" }
+        "400":
+          description: Faltan credenciales
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  # ==================== PRODUCTOS ====================
+  /productos:
+    get:
+      tags: [Productos]
+      summary: Listar productos activos con búsqueda y paginación
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BuscarParam" }
+        - { $ref: "#/components/parameters/PaginaParam" }
+        - { $ref: "#/components/parameters/LimiteParam" }
+      responses:
+        "200": { description: Lista paginada, content: { application/json: { schema: { $ref: "#/components/schemas/ListaProductos" } } } }
+        "400": { description: Parámetros inválidos, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Token requerido o inválido }
+    post:
+      tags: [Productos]
+      summary: Registrar producto (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProductoInput" } } } }
+      responses:
+        "201": { description: Producto creado, content: { application/json: { schema: { $ref: "#/components/schemas/Mensaje" } } } }
+        "400": { description: Datos inválidos, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "409": { description: Código SKU duplicado }
+
+  /productos/resumen:
+    get:
+      tags: [Productos]
+      summary: Listado corto de productos activos para select
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Lista corta, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ResumenItem" } } } } }
+        "401": { description: Token requerido o inválido }
+
+  /productos/{id}:
+    parameters: [{ $ref: "#/components/parameters/IdParam" }]
+    get:
+      tags: [Productos]
+      summary: Consultar producto por ID
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Producto encontrado, content: { application/json: { schema: { $ref: "#/components/schemas/Producto" } } } }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrado o inactivo }
+    put:
+      tags: [Productos]
+      summary: Edición completa de producto (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProductoInput" } } } }
+      responses:
+        "200": { description: Actualizado }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrado o inactivo }
+        "409": { description: SKU duplicado }
+    patch:
+      tags: [Productos]
+      summary: Edición parcial de producto (ADMIN o MOSTRADOR)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProductoPatch" } } } }
+      responses:
+        "200": { description: Actualizado parcialmente }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrado o inactivo }
+        "409": { description: SKU duplicado }
+    delete:
+      tags: [Productos]
+      summary: Eliminación lógica de producto (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Eliminado lógicamente (activo = 0) }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrado o ya inactivo }
+
+  # ==================== CLIENTES ====================
+  /clientes:
+    get:
+      tags: [Clientes]
+      summary: Listar clientes activos con búsqueda y paginación
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BuscarParam" }
+        - { $ref: "#/components/parameters/PaginaParam" }
+        - { $ref: "#/components/parameters/LimiteParam" }
+      responses:
+        "200": { description: Lista paginada, content: { application/json: { schema: { $ref: "#/components/schemas/ListaClientes" } } } }
+        "400": { description: Parámetros inválidos }
+        "401": { description: Token requerido o inválido }
+    post:
+      tags: [Clientes]
+      summary: Registrar cliente (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ClienteInput" } } } }
+      responses:
+        "201": { description: Cliente registrado }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "409": { description: DNI duplicado }
+
+  /clientes/resumen:
+    get:
+      tags: [Clientes]
+      summary: Listado corto de clientes activos para select
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Lista corta, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ResumenItem" } } } } }
+        "401": { description: Token requerido o inválido }
+
+  /clientes/{id}:
+    parameters: [{ $ref: "#/components/parameters/IdParam" }]
+    get:
+      tags: [Clientes]
+      summary: Consultar cliente por ID
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Cliente encontrado, content: { application/json: { schema: { $ref: "#/components/schemas/Cliente" } } } }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrado o inactivo }
+    put:
+      tags: [Clientes]
+      summary: Edición completa de cliente (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ClienteInput" } } } }
+      responses:
+        "200": { description: Actualizado }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrado o inactivo }
+        "409": { description: DNI duplicado }
+    patch:
+      tags: [Clientes]
+      summary: Edición parcial de cliente (ADMIN o MOSTRADOR)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ClientePatch" } } } }
+      responses:
+        "200": { description: Actualizado parcialmente }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrado o inactivo }
+        "409": { description: DNI duplicado }
+    delete:
+      tags: [Clientes]
+      summary: Eliminación lógica de cliente (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Eliminado lógicamente (activo = 0) }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrado o ya inactivo }
+
+  # ==================== RECETAS ====================
+  /recetas:
+    get:
+      tags: [Recetas]
+      summary: Listar recetas activas con búsqueda, paginación y JOIN a clientes
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BuscarParam" }
+        - { $ref: "#/components/parameters/PaginaParam" }
+        - { $ref: "#/components/parameters/LimiteParam" }
+      responses:
+        "200": { description: Lista paginada, content: { application/json: { schema: { $ref: "#/components/schemas/ListaRecetas" } } } }
+        "400": { description: Parámetros inválidos }
+        "401": { description: Token requerido o inválido }
+    post:
+      tags: [Recetas]
+      summary: Registrar receta optométrica (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecetaInput" } } } }
+      responses:
+        "201": { description: Receta registrada }
+        "400": { description: Datos o FK inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "409": { description: Código de receta duplicado }
+
+  /recetas/resumen:
+    get:
+      tags: [Recetas]
+      summary: Listado corto de recetas activas para select
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Lista corta, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ResumenItem" } } } } }
+        "401": { description: Token requerido o inválido }
+
+  /recetas/{id}:
+    parameters: [{ $ref: "#/components/parameters/IdParam" }]
+    get:
+      tags: [Recetas]
+      summary: Consultar receta por ID
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Receta encontrada, content: { application/json: { schema: { $ref: "#/components/schemas/Receta" } } } }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrada o inactiva }
+    put:
+      tags: [Recetas]
+      summary: Edición completa de receta (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecetaInput" } } } }
+      responses:
+        "200": { description: Actualizada }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrada o inactiva }
+        "409": { description: Código de receta duplicado }
+    patch:
+      tags: [Recetas]
+      summary: Edición parcial de receta (ADMIN o MOSTRADOR)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecetaPatch" } } } }
+      responses:
+        "200": { description: Actualizada parcialmente }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrada o inactiva }
+        "409": { description: Código duplicado }
+    delete:
+      tags: [Recetas]
+      summary: Eliminación lógica de receta (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Eliminada lógicamente (activo = 0) }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrada o ya inactiva }
+
+  # ==================== ÓRDENES ====================
+  /ordenes:
+    get:
+      tags: [Órdenes]
+      summary: Listar órdenes activas con búsqueda, paginación y JOIN a clientes/productos
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BuscarParam" }
+        - { $ref: "#/components/parameters/PaginaParam" }
+        - { $ref: "#/components/parameters/LimiteParam" }
+      responses:
+        "200": { description: Lista paginada, content: { application/json: { schema: { $ref: "#/components/schemas/ListaOrdenes" } } } }
+        "400": { description: Parámetros inválidos }
+        "401": { description: Token requerido o inválido }
+    post:
+      tags: [Órdenes]
+      summary: Registrar orden técnica o de venta (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrdenInput" } } } }
+      responses:
+        "201": { description: Orden registrada }
+        "400": { description: Datos o FKs inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "409": { description: Número de orden duplicado }
+
+  /ordenes/resumen:
+    get:
+      tags: [Órdenes]
+      summary: Listado corto de órdenes activas para select
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Lista corta, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ResumenItem" } } } } }
+        "401": { description: Token requerido o inválido }
+
+  /ordenes/{id}:
+    parameters: [{ $ref: "#/components/parameters/IdParam" }]
+    get:
+      tags: [Órdenes]
+      summary: Consultar orden por ID
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Orden encontrada, content: { application/json: { schema: { $ref: "#/components/schemas/Orden" } } } }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrada o inactiva }
+    put:
+      tags: [Órdenes]
+      summary: Edición completa de orden (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrdenInput" } } } }
+      responses:
+        "200": { description: Actualizada }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrada o inactiva }
+        "409": { description: Número de orden duplicado }
+    patch:
+      tags: [Órdenes]
+      summary: Edición parcial de orden (ADMIN o MOSTRADOR)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrdenPatch" } } } }
+      responses:
+        "200": { description: Actualizada parcialmente }
+        "400": { description: Datos inválidos }
+        "401": { description: Token requerido o inválido }
+        "404": { description: No encontrada o inactiva }
+        "409": { description: Número de orden duplicado }
+    delete:
+      tags: [Órdenes]
+      summary: Eliminación lógica de orden (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Eliminada lógicamente (activo = 0) }
+        "400": { description: ID inválido }
+        "401": { description: Token requerido o inválido }
+        "403": { description: Sin permiso }
+        "404": { description: No encontrada o ya inactiva }

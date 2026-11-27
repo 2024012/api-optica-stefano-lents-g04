@@ -1,0 +1,287 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### PASO A: LOGIN ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "jzevallos",
+  "password": "OpticaAdmin2026!"
+}
+
+### PASO B: LOGIN MOSTRADOR
+# @name loginMostrador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "cmendoza",
+  "password": "Mostrador2026!"
+}
+
+### =========================================================
+### LOS 7 ENDPOINTS DEL RECURSO CLIENTES
+### =========================================================
+
+### 1. GET Listado completo con búsqueda y paginación (Captura 6.1)
+GET {{baseUrl}}/clientes?buscar=Tacna&pagina=1&limite=5
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 2. GET /resumen (Listado corto para select) (Captura 6.2)
+GET {{baseUrl}}/clientes/resumen
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 3. GET /:id (Consulta individual) (Captura 6.3)
+GET {{baseUrl}}/clientes/1
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 4. POST (Registrar nuevo cliente - solo ADMIN) (Captura 6.4)
+# @name crearCliente
+POST {{baseUrl}}/clientes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "dni": "74125896",
+  "nombres": "Mateo Alejandro",
+  "apellidos": "Sánchez Rivera",
+  "telefono": "952448811",
+  "correo": "mateo.sanchez@gmail.com",
+  "direccion": "Av. Cusco 540, Tacna"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 5. PUT /:id (Edición completa - solo ADMIN) (Captura 6.5)
+PUT {{baseUrl}}/clientes/{{crearCliente.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "dni": "74125896",
+  "nombres": "Mateo Alejandro",
+  "apellidos": "Sánchez Rivera",
+  "telefono": "952991122",
+  "correo": "mateo.sr@outlook.com",
+  "direccion": "Calle Patricio Meléndez 315, Tacna"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 6. PATCH /:id (Edición parcial - ADMIN o MOSTRADOR) (Captura 6.6)
+PATCH {{baseUrl}}/clientes/{{crearCliente.response.body.id}}
+Authorization: Bearer {{loginMostrador.response.body.token}}
+Content-Type: application/json
+
+{
+  "telefono": "952000111"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 7. DELETE /:id (Eliminación lógica - solo ADMIN) (Captura 6.7)
+DELETE {{baseUrl}}/clientes/{{crearCliente.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### =========================================================
+### ERRORES PROVOCADOS EXIGIDOS EN LA TABLA
+### =========================================================
+
+### Error 400: Validación (DNI corto y correo mal formado)
+POST {{baseUrl}}/clientes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "dni": "123",
+  "nombres": "Mateo",
+  "apellidos": "Sánchez",
+  "telefono": "952448811",
+  "correo": "correo-invalido",
+  "direccion": "Tacna"
+}
+
+### Error 404: Registro inexistente o inactivo
+GET {{baseUrl}}/clientes/9999
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Error 409: Campo único duplicado (DNI ya existente en la BD)
+POST {{baseUrl}}/clientes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "dni": "45821934",
+  "nombres": "Cliente Duplicado",
+  "apellidos": "Prueba DNI",
+  "telefono": "952111222",
+  "correo": "duplicado@gmail.com",
+  "direccion": "Av. Bolognesi 100, Tacna"
+}

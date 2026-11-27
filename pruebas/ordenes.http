@@ -1,0 +1,286 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### PASO A: LOGIN ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "jzevallos",
+  "password": "OpticaAdmin2026!"
+}
+
+### PASO B: LOGIN MOSTRADOR
+# @name loginMostrador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "cmendoza",
+  "password": "Mostrador2026!"
+}
+
+### =========================================================
+### LOS 7 ENDPOINTS DEL RECURSO ÓRDENES
+### =========================================================
+
+
+
+
+
+
+### 1. GET Listado completo con búsqueda y paginación (Captura 8.1)
+GET {{baseUrl}}/ordenes?buscar=lunas&pagina=1&limite=5
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 2. GET /resumen (Listado corto para select) (Captura 8.2)
+GET {{baseUrl}}/ordenes/resumen
+Authorization: Bearer {{loginMostrador.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 3. GET /:id (Consulta individual) (Captura 8.3)
+GET {{baseUrl}}/ordenes/1
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 4. POST (Registrar nueva orden - solo ADMIN) (Captura 8.4)
+# @name crearOrden
+POST {{baseUrl}}/ordenes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "numero_orden": "ORD-2026-111",
+  "cliente_id": 1,
+  "producto_id": 1,
+  "tipo_servicio": "Adaptación de lunas Blue Block",
+  "fecha_entrega": "2026-11-30",
+  "costo_total": 240.00,
+  "estado_orden": "PENDIENTE"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 5. PUT /:id (Edición completa - solo ADMIN) (Captura 8.5)
+PUT {{baseUrl}}/ordenes/{{crearOrden.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "numero_orden": "ORD-2026-111",
+  "cliente_id": 1,
+  "producto_id": 2,
+  "tipo_servicio": "Adaptación de lunas Fotocromáticas",
+  "fecha_entrega": "2026-12-01",
+  "costo_total": 310.00,
+  "estado_orden": "EN_TALLER"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 6. PATCH /:id (Edición parcial de estado - ADMIN o MOSTRADOR) (Captura 8.6)
+PATCH {{baseUrl}}/ordenes/{{crearOrden.response.body.id}}
+Authorization: Bearer {{loginMostrador.response.body.token}}
+Content-Type: application/json
+
+{
+  "estado_orden": "LISTO"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 7. DELETE /:id (Eliminación lógica - solo ADMIN) (Captura 8.7)
+DELETE {{baseUrl}}/ordenes/{{crearOrden.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### =========================================================
+### ERRORES PROVOCADOS EXIGIDOS EN LA TABLA
+### =========================================================
+
+### Error 400: Validación (estado inválido y costo negativo)
+POST {{baseUrl}}/ordenes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "numero_orden": "",
+  "cliente_id": 1,
+  "producto_id": 1,
+  "tipo_servicio": "Ajuste",
+  "fecha_entrega": "2026-12-01",
+  "costo_total": -50,
+  "estado_orden": "ESTADO_INVALIDO"
+}
+
+### Error 404: Registro inexistente o inactivo
+GET {{baseUrl}}/ordenes/9999
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Error 409: Campo único duplicado (número de orden ya existente en la BD)
+POST {{baseUrl}}/ordenes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "numero_orden": "ORD-2026-101",
+  "cliente_id": 1,
+  "producto_id": 1,
+  "tipo_servicio": "Mantenimiento preventivo",
+  "fecha_entrega": "2026-12-01",
+  "costo_total": 45.00,
+  "estado_orden": "PENDIENTE"
+}

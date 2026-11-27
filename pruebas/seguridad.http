@@ -1,0 +1,46 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### =========================================================
+### 1. LOGIN ADMIN (Janela Zevallos - Rol: ADMIN)
+### =========================================================
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "jzevallos",
+  "password": "OpticaAdmin2026!"
+}
+
+### =========================================================
+### 2. LOGIN MOSTRADOR (Carlos Mendoza - Rol: MOSTRADOR)
+### =========================================================
+# @name loginMostrador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "cmendoza",
+  "password": "Mostrador2026!"
+}
+
+### Captura automática de los tokens generados arriba
+@tokenAdmin = {{loginAdmin.response.body.token}}
+@tokenMostrador = {{loginMostrador.response.body.token}}
+
+### =========================================================
+### 3. PRUEBA 401: Solicitud SIN TOKEN (Debe responder 401)
+### =========================================================
+GET {{baseUrl}}/auth/solo-admin
+
+### =========================================================
+### 4. PRUEBA 403: Rol MOSTRADOR intentando ruta ADMIN (Debe responder 403)
+### =========================================================
+GET {{baseUrl}}/auth/solo-admin
+Authorization: Bearer {{tokenMostrador}}
+
+### =========================================================
+### 5. PRUEBA 200: Rol ADMIN accediendo con éxito (Debe responder 200)
+### =========================================================
+GET {{baseUrl}}/auth/solo-admin
+Authorization: Bearer {{tokenAdmin}}
