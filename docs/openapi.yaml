@@ -8,10 +8,10 @@ info:
   contact:
     name: Grupo 04 – Coord. Alexis Keny Laura Mena
 servers:
+  - url: https://api-optica-stefano-lents-g04.onrender.com/api/v1
+    description: Servidor de Producción (Render HTTPS)
   - url: http://localhost:3000/api/v1
     description: Servidor de Desarrollo Local
-  - url: https://apstivigil.edu.pe/api/v1
-    description: Servidor de Producción / Hosting (ajustar ruta exacta si aplica)
 tags:
   - name: Autenticación
     description: Inicio de sesión y obtención de token JWT
